@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📺 動態故障藝術畫布</title>
+    <style>
+        /* 控制網頁全螢幕且無法滾動 */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d0d0d; /* 極深色背景 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 畫布的視覺設計 */
+        #glitchCanvas {
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.3); /* 給畫布一點霓虹暈光 */
+            cursor: none; /* 隱藏滑鼠指針，讓畫面更沈浸 */
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="glitchCanvas"></canvas>
+
+    <script>
+        // --- 初始化設定 ---
+        const canvas = document.getElementById('glitchCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 設定畫布尺寸（例如 600x600 的正方形）
+        const canvasSize = 600;
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+
+        // --- 互動變數 ---
+        let mouseX = canvasSize / 2;
+        let mouseY = canvasSize / 2;
+        let isMouseOver = false;
+
+        // 監聽滑鼠移動事件
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        // 監聽滑鼠是否離開畫布
+        canvas.addEventListener('mouseenter', () => isMouseOver = true);
+        canvas.addEventListener('mouseleave', () => isMouseOver = false);
+
+
+        // --- 主視覺繪製函數 ---
+        // 我們畫一個簡單的幾何圖形，作為 Glitch 的對象
+        function drawBaseVisual(t) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // 清空畫布
+
+            // 繪製一個發光的同心圓
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                // 圓心隨時間微微震動
+                let offsetX = Math.sin(t * 0.005 + i) * 5;
+                let offsetY = Math.cos(t * 0.003 + i) * 5;
+                
+                ctx.arc(
+                    canvas.width / 2 + offsetX, 
+                    canvas.height / 2 + offsetY, 
+                    150 - i * 20, // 半徑逐漸減小
+                    0, Math.PI * 2
+                );
+
+                // 設定霓虹顏色 (RGB)
+                let r = 0;
+                let g = 255;
+                let b = 255; // 氰色
+                if (i % 2 === 0) { r = 255; g = 0; b = 255; } // 紫色
+                
+                ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.closePath();
+            }
+        }
+
+        // --- Glitch (故障) 核心函數 ---
+        function applyGlitchEffect() {
+            // 根據滑鼠位置決定故障的「強度」
+            // 滑鼠越靠右下，故障越嚴重
+            let strengthX = isMouseOver ? (mouseX / canvasSize) : 0.2;
+            let strengthY = isMouseOver ? (mouseY / canvasSize) : 0.2;
+
+            // 隨機進行幾次像素撕裂
+            const glitchCount = Math.floor(10 + strengthX * 20); 
+
+            for (let i = 0; i < glitchCount; i++) {
+                // 1. 隨機選擇畫布上的一個長方形區域
+                let x = Math.random() * canvas.width;
+                let y = Math.random() * canvas.height;
+                let w = Math.random() * canvas.width * strengthX * 0.5; // 強度決定寬度
+                let h = Math.random() * 20 + strengthY * 50; // 強度決定高度
+
+                // 2. 隨機決定這個區域要被「撕裂」到哪裡
+                let offsetX = (Math.random() - 0.5) * strengthX * 100;
+                let offsetY = (Math.random() - 0.5) * strengthY * 20;
+
+                // 3. 獲取該區域的像素資料
+                // 這是 Canvas 最核心的像素操縱：getImageData
+                if (w > 0 && h > 0) {
+                    try {
+                        const imageData = ctx.getImageData(x, y, w, h);
+                        // 4. 將這些像素資料重新畫到偏移的位置
+                        ctx.putImageData(imageData, x + offsetX, y + offsetY);
+                    } catch (e) {
+                        // 防止邊界錯誤
+                    }
+                }
+            }
+        }
+
+        // --- 主動畫迴圈 ---
+        function animate(timestamp) {
+            // 繪製基礎幾何圓形
+            drawBaseVisual(timestamp);
+
+            // 當滑鼠在畫布上，或者系統隨機觸發時，應用 Glitch
+            if (isMouseOver || Math.random() > 0.95) {
+                applyGlitchEffect();
+            }
+
+            requestAnimationFrame(animate); // 持續進行下一幀動畫
+        }
+
+        // --- 啟動動畫 ---
+        requestAnimationFrame(animate);
+
+    </script>
+</body>
+</html>
